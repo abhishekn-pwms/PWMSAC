@@ -1,11 +1,11 @@
-<!-- AC v2.0 BANKNDEPOSITS -->
+<!-- AC v2.0c MFREDEEM -->
 
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mutual funds AC v2.0 BANKNDEPOSITS</title>
+    <title>Mutual funds AC v2.0c MFREDEEM</title>
     <link rel="stylesheet" href="../css/pwms.css">
 </head>
 <body>
@@ -35,6 +35,7 @@
                     <div id="mfChipCurrent" class="stat-chip">Current value: &mdash;</div>
                     <div id="mfChipGain" class="stat-chip">Gain: &mdash;</div>
                     <div id="mfChipAsOf" class="stat-chip">Values as of: &mdash;</div>
+                    <div id="mfChipRedeemed" class="stat-chip" style="display:none;">Redeemed so far: &mdash;</div>
                 </div>
                 <div class="mf-totals-note" id="mfTotalsNote"></div>
 
@@ -165,6 +166,14 @@
                 <div id="mfHistory"></div>
             </div>
 
+            <div id="mfRedBox" style="display:none;">
+                <div class="mf-hist-title">Redemptions</div>
+                <div class="vault-hint" id="mfRedSummary"></div>
+                <div class="mf-redwarn" id="mfRedWarn" style="display:none;"></div>
+                <div id="mfRedemptions"></div>
+                <button type="button" class="btn btn-secondary" id="mfRedAdd" onclick="newRedemption()">+ Add redemption</button>
+            </div>
+
             <div class="att-section" id="mfAttachments"></div>
 
             <div class="modal-actions">
@@ -189,6 +198,60 @@
             <div class="modal-actions">
                 <button class="btn btn-primary" id="updSaveBtn" onclick="saveUpdates()">Save values</button>
                 <button class="btn btn-secondary" onclick="closeModal('updModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="redModal" class="modal">
+        <div class="modal-content" style="max-width:520px;">
+            <h2 id="redModalTitle">Add redemption</h2>
+            <input type="hidden" id="redId">
+            <input type="hidden" id="redHolding">
+            <div class="vault-hint" id="redFund"></div>
+
+            <div class="mf-red-group">At request</div>
+            <div class="time-row">
+                <div>
+                    <label>Request date (required)</label>
+                    <input type="date" id="redRequestDate">
+                </div>
+                <div>
+                    <label>Request amount (&#8377;)</label>
+                    <input type="number" id="redRequestAmount" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="time-row">
+                <div>
+                    <label>Order / request no.</label>
+                    <input id="redNo" maxlength="60" autocomplete="off" placeholder="optional">
+                </div>
+                <div>
+                    <label>Order ID</label>
+                    <input id="redOrderId" maxlength="60" autocomplete="off" placeholder="optional">
+                </div>
+            </div>
+
+            <div class="mf-red-group">When the money arrives</div>
+            <div class="time-row">
+                <div>
+                    <label>Redeem date</label>
+                    <input type="date" id="redRedeemDate">
+                </div>
+                <div>
+                    <label>Redeemed amount (&#8377;)</label>
+                    <input type="number" id="redRedeemedAmount" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="vault-hint">Fill the redeem date and redeemed amount together. Leave both empty while the redemption is pending.</div>
+
+            <div class="form-row">
+                <label>Notes</label>
+                <input id="redNotes" maxlength="500" autocomplete="off" placeholder="optional">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="saveRedemption()">Save redemption</button>
+                <button class="btn btn-secondary" onclick="closeModal('redModal')">Cancel</button>
             </div>
         </div>
     </div>
