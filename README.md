@@ -1,4 +1,22 @@
 === === === === === ===
+Date : Wed, 29-Nov-2026
+=== === === === === ===
+
+Release PWMS AC v2.0c MFREDEEM
+
+------------------
+
+What's New
+* Mutual Funds Redeem Module
+
+** MUTUAL FUNDS REDEEM SECTION (INCLUDES REDEEM REQUESTS & RECEIVED DETAILS)
+
+## <Comment Block>
+# "AC v2.0c MFREDEEM"
+
+
+
+=== === === === === ===
 Date : Wed, 25-Nov-2026
 === === === === === ===
 
