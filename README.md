@@ -8,8 +8,11 @@ Release PWMS AC v2.0c MFREDEEM
 
 What's New
 * Mutual Funds Redeem Module
+* Login Auth - Corrected Auth Options to Include GitHub & Send Code
 
 ** MUTUAL FUNDS REDEEM SECTION (INCLUDES REDEEM REQUESTS & RECEIVED DETAILS)
+** LOGIN AUTHENTICATION FIX FOR GITHUB & LOGIN CODE
+
 
 ## <Comment Block>
 # "AC v2.0c MFREDEEM"
