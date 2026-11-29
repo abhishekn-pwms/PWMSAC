@@ -1,4 +1,4 @@
-// AC v2.0 BANKNDEPOSITS
+// AC v2.0c MFREDEEM
 
 // Mutual funds: what you hold, what it was last worth, and a one-screen way
 // to record today's values.
@@ -16,6 +16,19 @@
 //     (Active or Locked) that have BOTH a value and an invested figure, and the
 //     page says how many it left out. A redeemed fund shows what was received.
 //
+// PART REDEMPTIONS
+//   * Each part redemption is its own dated line (mf_redemption) under its fund,
+//     in two halves: what was REQUESTED (request date, optional request amount,
+//     order / request no., order ID) and, about a week later, what was REDEEMED
+//     (redeem date and redeemed amount, filled together). With no redeem date a
+//     line is "pending". The amount received can differ from the amount asked for.
+//   * "Redeemed so far" and each fund's summary add up REDEEMED amounts only.
+//     A fully redeemed holding keeps its own redeemed_on / redemption_amount, so
+//     nothing is counted twice.
+//   * A redemption dated after a fund's latest value means that value is out of
+//     date (money left the fund), so the page says so.
+//   * Nothing here depends on which fund house it is.
+//
 // The Update values screen saves one snapshot per fund for one date. Saving
 // again for the same date changes that day's snapshot instead of adding a
 // second one.
@@ -29,6 +42,13 @@ let personData = [];
 let bankAccountData = [];
 let holdingData = [];
 let valuationData = [];
+let redemptionData = [];
+
+// true when the redemptions could not be read (for example the SQL has not been run yet)
+let redLoadFailed = false;
+
+// holding id -> its redemption lines, newest first
+let redByHolding = {};
 
 // holding id -> its snapshots, newest first
 let valuesByHolding = {};
@@ -292,15 +312,33 @@ async function loadAll() {
     const banks = await fetchAll("bank_account?select=bank_account_id,bank,branch,account_type&order=bank.asc");
     const holdings = await fetchAll("mf_holding?order=fund_name.asc");
     const valuations = await fetchAll("mf_valuation?order=as_of_date.desc");
+    const redemptions = await fetchAll("mf_redemption?order=request_date.desc");
 
     if ([people, banks, holdings, valuations].some(r => r === null)) {
         showError("Unable to load some of your mutual funds");
+    }
+
+    // redemptions are loaded on their own: if they cannot be read, the rest of the page still works
+    redLoadFailed = redemptions === null;
+
+    if (redLoadFailed) {
+        showError("Unable to load your redemptions");
     }
 
     personData = people || [];
     bankAccountData = banks || [];
     holdingData = holdings || [];
     valuationData = valuations || [];
+    redemptionData = redemptions || [];
+
+    redByHolding = {};
+
+    redemptionData
+        .slice()
+        .sort((a, b) => effDate(b).localeCompare(effDate(a)) || String(b.request_date).localeCompare(String(a.request_date)))
+        .forEach(r => {
+            (redByHolding[r.mf_holding_id] = redByHolding[r.mf_holding_id] || []).push(r);
+        });
 
     valuesByHolding = {};
 
@@ -417,6 +455,104 @@ function redeemedInfo(h) {
 function isHeld(h) {
 
     return h.status !== "Redeemed";
+}
+
+
+// ======================================================
+// PART REDEMPTIONS: worked out here
+// ======================================================
+
+// the day a line counts from: when the money arrived, or else when it was asked for
+function effDate(r) {
+
+    return String(r.redeem_date || r.request_date).substring(0, 10);
+}
+
+
+function isDone(r) {
+
+    return !!r.redeem_date;
+}
+
+
+function redsOf(id) {
+
+    return redByHolding[id] || [];
+}
+
+
+// whole rupees when there are no paise, otherwise with paise
+function redInr(value) {
+
+    const n = Number(value);
+
+    return Number.isInteger(n) ? inr0(n) : inr2(n);
+}
+
+
+function redemptionSummary(id) {
+
+    const list = redsOf(id);
+    const done = list.filter(isDone);
+    const pending = list.filter(r => !isDone(r));
+
+    return {
+        lines: list.length,
+        done: done.length,
+        received: done.reduce((sum, r) => sum + Number(r.redeemed_amount), 0),
+        pending: pending.length,
+        requested: pending.reduce((sum, r) => sum + (r.request_amount === null || r.request_amount === undefined ? 0 : Number(r.request_amount)), 0)
+    };
+}
+
+
+function summaryText(s) {
+
+    const parts = [];
+
+    if (s.done > 0) {
+        parts.push(`Redeemed ${inr0(s.received)} in ${plural(s.done, "withdrawal")}`);
+    }
+
+    if (s.pending > 0) {
+        parts.push(s.done === 0 && s.requested > 0 ? `${s.pending} pending (${inr0(s.requested)} requested)` : `${s.pending} pending`);
+    }
+
+    return parts.join(", ");
+}
+
+
+function redeemedSoFar() {
+
+    return redemptionData.filter(isDone).reduce((sum, r) => sum + Number(r.redeemed_amount), 0);
+}
+
+
+// A fund still held whose latest value is older than money that has left it.
+// Pending lines do not count: nothing has left yet.
+function redStale(h) {
+
+    if (!isHeld(h)) {
+        return null;
+    }
+
+    const snaps = snapshotsOf(h.mf_holding_id);
+    const dones = redsOf(h.mf_holding_id).filter(isDone);
+
+    if (snaps.length === 0 || dones.length === 0) {
+        return null;
+    }
+
+    const snapDate = String(snaps[0].as_of_date).substring(0, 10);
+    const after = dones.filter(r => String(r.redeem_date).substring(0, 10) > snapDate);
+
+    return after.length > 0 ? { snapDate, count: after.length } : null;
+}
+
+
+function staleText(st) {
+
+    return `Latest value is dated ${formatDate(st.snapDate)}, before ${st.count === 1 ? "this redemption" : "these redemptions"}. Enter a fresh value.`;
 }
 
 
@@ -544,6 +680,20 @@ function updateChips(today) {
         );
     }
 
+    // part redemptions received so far, across all funds (shown only once there is one)
+    const redChip = document.getElementById("mfChipRedeemed");
+
+    if (redChip) {
+
+        const any = redemptionData.some(isDone);
+
+        redChip.style.display = any ? "" : "none";
+
+        if (any) {
+            setChip("mfChipRedeemed", `Redeemed so far: ${inr0(redeemedSoFar())}`);
+        }
+    }
+
     const left = held.length - counted;
 
     document.getElementById("mfTotalsNote").textContent =
@@ -641,6 +791,11 @@ function buildRowHtml(h, today) {
         `;
     }
 
+    const rs = redemptionSummary(id);
+    const redLine = rs.lines > 0 ? `<div class="mf-redsum">${esc(summaryText(rs))}</div>` : "";
+    const st = redStale(h);
+    const staleLine = st ? `<div class="mf-redwarn">${esc(staleText(st))}</div>` : "";
+
     return `
         <div class="vault-row">
             <span class="vault-icon">&#128200;</span>
@@ -648,6 +803,8 @@ function buildRowHtml(h, today) {
                 <div class="vault-title">${esc(h.fund_name)}${badge}</div>
                 <div class="vault-sub">${sub}</div>
                 ${scheme}
+                ${redLine}
+                ${staleLine}
             </div>
             <div class="vault-status">${status}</div>
             ${clipHtml(attCounts[id] || 0)}
@@ -736,6 +893,7 @@ function fillMfForm(h) {
     onMfModeChanged();
 
     renderHistory(h ? v.mf_holding_id : null);
+    renderRedemptions(h ? v.mf_holding_id : null);
 }
 
 
@@ -927,6 +1085,315 @@ async function deleteSnapshot(id) {
 
         console.error(error);
         showError(error.message || "Unable to delete the value");
+    }
+}
+
+
+// ======================================================
+// PART REDEMPTIONS: the list inside the holding window, and the form
+// ======================================================
+
+function redLineHtml(r) {
+
+    const id = r.mf_redemption_id;
+    const done = isDone(r);
+    const hasReq = r.request_amount !== null && r.request_amount !== undefined;
+
+    const dates = done
+        ? `Requested ${esc(formatDate(r.request_date))} &middot; Redeemed ${esc(formatDate(r.redeem_date))}`
+        : `Requested ${esc(formatDate(r.request_date))} &middot; <span class="vault-badge vault-badge-warn">Pending</span>`;
+
+    const refs = [
+        r.order_request_no ? `Order / request no. ${esc(r.order_request_no)}` : "",
+        r.order_id ? `Order ID ${esc(r.order_id)}` : ""
+    ].filter(Boolean).join(" &middot; ");
+
+    const amount = done
+        ? `<div class="mf-red-amt-main">${redInr(r.redeemed_amount)}</div>${hasReq ? `<div class="mf-red-amt-sub">requested ${redInr(r.request_amount)}</div>` : ""}`
+        : (hasReq
+            ? `<div class="mf-red-amt-pend">${redInr(r.request_amount)}</div><div class="mf-red-amt-sub">requested</div>`
+            : `<div class="mf-red-amt-sub">amount not given</div>`);
+
+    return `
+        <div class="mf-red-line">
+            <div class="mf-red-main">
+                <div>${dates}</div>
+                ${refs ? `<div class="vault-faint">${refs}</div>` : ""}
+                ${r.notes ? `<div class="vault-faint">${esc(r.notes)}</div>` : ""}
+                ${done ? "" : `<button type="button" class="btn btn-secondary mf-red-complete" onclick="editRedemption('${id}', true)">Add redeem details</button>`}
+            </div>
+            <div class="mf-red-amt">${amount}</div>
+            <button type="button" class="vault-icon-btn" title="Edit this redemption" onclick="editRedemption('${id}', false)">&#9999;&#65039;</button>
+            <button type="button" class="vault-icon-btn" title="Delete this redemption" onclick="deleteRedemption('${id}')">&#10006;</button>
+        </div>
+    `;
+}
+
+
+function renderRedemptions(holdingId) {
+
+    const box = document.getElementById("mfRedBox");
+
+    if (!box) {
+        return;
+    }
+
+    if (!holdingId) {
+        box.style.display = "none";
+        return;
+    }
+
+    box.style.display = "";
+
+    const summary = document.getElementById("mfRedSummary");
+    const warn = document.getElementById("mfRedWarn");
+    const list = document.getElementById("mfRedemptions");
+    const add = document.getElementById("mfRedAdd");
+
+    if (redLoadFailed) {
+
+        summary.textContent = "Your redemptions couldn't be loaded, so none can be shown or added right now.";
+        warn.style.display = "none";
+        list.innerHTML = "";
+        add.style.display = "none";
+
+        return;
+    }
+
+    add.style.display = "";
+
+    const lines = redsOf(holdingId);
+    const h = holdingData.find(x => x.mf_holding_id === holdingId);
+    const st = h ? redStale(h) : null;
+
+    summary.textContent = lines.length > 0 ? summaryText(redemptionSummary(holdingId)) : "No part redemptions recorded.";
+
+    warn.style.display = st ? "" : "none";
+    warn.textContent = st ? staleText(st) : "";
+
+    list.innerHTML = lines.map(redLineHtml).join("");
+}
+
+
+function fillRedForm(holdingId, r, completing) {
+
+    const h = holdingData.find(x => x.mf_holding_id === holdingId);
+    const date10 = v => (v ? String(v).substring(0, 10) : "");
+    const has = v => v !== null && v !== undefined;
+
+    setInputValue("redId", r ? r.mf_redemption_id : "");
+    setInputValue("redHolding", holdingId);
+
+    document.getElementById("redFund").textContent = h ? h.fund_name : "";
+
+    setInputValue("redRequestDate", r ? date10(r.request_date) : getToday());
+    setInputValue("redRequestAmount", r && has(r.request_amount) ? r.request_amount : "");
+    setInputValue("redNo", r ? (r.order_request_no || "") : "");
+    setInputValue("redOrderId", r ? (r.order_id || "") : "");
+
+    // completing a pending line starts the redeem date at today; the amount is for the user to enter
+    setInputValue("redRedeemDate", r && r.redeem_date ? date10(r.redeem_date) : (completing ? getToday() : ""));
+    setInputValue("redRedeemedAmount", r && has(r.redeemed_amount) ? r.redeemed_amount : "");
+    setInputValue("redNotes", r ? (r.notes || "") : "");
+
+    document.getElementById("redModalTitle").textContent = r ? (completing ? "Add redeem details" : "Edit redemption") : "Add redemption";
+}
+
+
+function newRedemption() {
+
+    const holdingId = getInputValue("mfId");
+
+    if (!holdingId) {
+        showError("Save the holding first");
+        return;
+    }
+
+    fillRedForm(holdingId, null, false);
+
+    openModal("redModal");
+
+    document.getElementById("redRequestDate").focus();
+}
+
+
+function editRedemption(id, completing) {
+
+    const r = redemptionData.find(x => x.mf_redemption_id === id);
+
+    if (!r) {
+        return;
+    }
+
+    fillRedForm(r.mf_holding_id, r, !!completing);
+
+    openModal("redModal");
+
+    document.getElementById(completing ? "redRedeemedAmount" : "redRequestDate").focus();
+}
+
+
+// What was typed, checked. Throws a message for the first thing wrong.
+function collectRedPayload() {
+
+    const text = id => String(getInputValue(id) === null || getInputValue(id) === undefined ? "" : getInputValue(id)).trim();
+    const today = getToday();
+
+    const requestDate = text("redRequestDate");
+    const requestAmountText = text("redRequestAmount");
+    const redeemDate = text("redRedeemDate");
+    const redeemedText = text("redRedeemedAmount");
+
+    if (!requestDate) {
+        throw new Error("Enter the request date");
+    }
+
+    if (requestDate > today) {
+        throw new Error("The request date can't be in the future");
+    }
+
+    let requestAmount = null;
+
+    if (requestAmountText !== "") {
+
+        requestAmount = Number(requestAmountText);
+
+        if (!Number.isFinite(requestAmount) || requestAmount <= 0) {
+            throw new Error("Enter a request amount above zero, or leave it empty");
+        }
+    }
+
+    if ((redeemDate === "") !== (redeemedText === "")) {
+        throw new Error("Enter the redeem date and the redeemed amount together, or leave both empty");
+    }
+
+    let redeemedAmount = null;
+
+    if (redeemDate !== "") {
+
+        if (redeemDate < requestDate) {
+            throw new Error("The redeem date can't be before the request date");
+        }
+
+        if (redeemDate > today) {
+            throw new Error("The redeem date can't be in the future");
+        }
+
+        redeemedAmount = Number(redeemedText);
+
+        if (!Number.isFinite(redeemedAmount) || redeemedAmount <= 0) {
+            throw new Error("Enter a redeemed amount above zero");
+        }
+    }
+
+    return {
+        mf_holding_id: text("redHolding"),
+        request_date: requestDate,
+        request_amount: requestAmount,
+        order_request_no: text("redNo") || null,
+        order_id: text("redOrderId") || null,
+        redeem_date: redeemDate || null,
+        redeemed_amount: redeemedAmount,
+        notes: text("redNotes") || null
+    };
+}
+
+
+let redSaving = false;
+
+async function saveRedemption() {
+
+    if (redSaving) {
+        return false;
+    }
+
+    let payload;
+
+    try {
+        payload = collectRedPayload();
+    } catch (error) {
+        showError(error.message);
+        return false;
+    }
+
+    redSaving = true;
+
+    try {
+
+        const id = getInputValue("redId");
+
+        if (id) {
+
+            payload.updated_at = new Date().toISOString();
+            payload.updated_by = getCurrentUser();
+
+            const rows = assertSaved(await updateData("mf_redemption", "mf_redemption_id", id, payload), "Unable to save the redemption");
+
+            if (rows.length === 0) {
+                throw new Error("Unable to save the redemption \u2014 it was not found, or you may not change it");
+            }
+
+        } else {
+
+            payload.created_by = getCurrentUser();
+
+            assertSaved(await insertData("mf_redemption", payload), "Unable to save the redemption");
+        }
+
+        closeModal("redModal");
+
+        await loadAll();
+
+        renderRedemptions(payload.mf_holding_id);
+
+        showSuccess("Redemption saved");
+
+        return true;
+
+    } catch (error) {
+
+        console.error(error);
+        showError(error.message || "Unable to save the redemption");
+
+        return false;
+
+    } finally {
+
+        redSaving = false;
+    }
+}
+
+
+async function deleteRedemption(id) {
+
+    const r = redemptionData.find(x => x.mf_redemption_id === id);
+
+    if (!r) {
+        return;
+    }
+
+    if (!confirmAction(`Delete the redemption requested on ${formatDate(r.request_date)}?`)) {
+        return;
+    }
+
+    try {
+
+        const deleted = await deleteData("mf_redemption", "mf_redemption_id", id);
+
+        if (!Array.isArray(deleted) || deleted.length === 0) {
+            throw new Error("Unable to delete the redemption");
+        }
+
+        await loadAll();
+
+        renderRedemptions(r.mf_holding_id);
+
+        showSuccess("Redemption deleted");
+
+    } catch (error) {
+
+        console.error(error);
+        showError(error.message || "Unable to delete the redemption");
     }
 }
 
@@ -1273,6 +1740,13 @@ document.addEventListener(
     event => {
 
         if (event.key === "Escape") {
+
+            // the redemption form sits on top of the holding window: close only that one first
+            if (isModalOpen("redModal")) {
+                closeModal("redModal");
+                return;
+            }
+
             closeModal("mfModal");
             closeModal("updModal");
             return;
@@ -1283,6 +1757,17 @@ document.addEventListener(
         }
 
         const active = document.activeElement;
+
+        // Redemption form: Enter saves it, from any box
+        if (isModalOpen("redModal")) {
+
+            if (active && active.tagName === "INPUT") {
+                event.preventDefault();
+                saveRedemption();
+            }
+
+            return;
+        }
 
         // Update values: Enter moves to the next box, so a run of values can be
         // typed quickly without saving half-finished work by accident.
@@ -1306,7 +1791,7 @@ document.addEventListener(
         }
 
         const inTextarea = active && active.tagName === "TEXTAREA";
-        const inFiles = active && active.closest && (active.closest("#mfAttachments") || active.closest("#mfHistory"));
+        const inFiles = active && active.closest && (active.closest("#mfAttachments") || active.closest("#mfHistory") || active.closest("#mfRedBox"));
         const onControl = active && ["BUTTON", "SELECT", "A"].includes(active.tagName);
 
         // Enter saves -- except in the notes box, the attachments section,

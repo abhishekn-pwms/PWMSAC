@@ -1,4 +1,4 @@
-// AC v2.0 FAMILY
+// AC v2.0c MFREDEEM
 
 // backup.js
 // Data Safety page — exports and full-replace backup push to pwms_prev.
@@ -32,6 +32,7 @@ const BACKUP_TABLES = [
     { name: "locker", pk: "locker_id" },
     { name: "mf_holding", pk: "mf_holding_id" },
     { name: "mf_valuation", pk: "mf_valuation_id" },
+    { name: "mf_redemption", pk: "mf_redemption_id" },
     { name: "family_summary_log", pk: "family_summary_log_id" }
 ];
 
@@ -59,7 +60,7 @@ const INSERT_ORDER = [
     "quicklog_entries",
     "person", "contact", "insurance_policy", "bank_account", "deposit",
     "identity_document", "card", "locker",
-    "mf_holding", "mf_valuation",
+    "mf_holding", "mf_valuation", "mf_redemption",
     "family_summary_log",
     "attachment"
 ];
@@ -75,10 +76,10 @@ const INSERT_ORDER = [
 // goes first; insurance_policy must precede person. bank_account points at
 // contact, so it is cleared first; card and locker point at person and
 // bank_account, identity_document at person; mf_holding at person and
-// bank_account, and mf_valuation at mf_holding, so valuations go first.
+// bank_account, and mf_valuation and mf_redemption at mf_holding, so those go first.
 const DELETE_ORDER = [
     "quicklog_entries", "family_summary_log",
-    "attachment", "mf_valuation", "mf_holding", "locker", "card", "identity_document",
+    "attachment", "mf_redemption", "mf_valuation", "mf_holding", "locker", "card", "identity_document",
     "deposit", "bank_account", "contact", "insurance_policy", "person",
     "task_log", "todo_attachments", "todo", "activity", "milestone", "project", "portfolio",
     "update_prep_settings", "update_prep_attachments", "update_prep_history",
@@ -642,7 +643,8 @@ async function generateSqlSeeds() {
         locker: "3250",
         mf_holding: "3260",
         mf_valuation: "3270",
-        family_summary_log: "3280"
+        family_summary_log: "3280",
+        mf_redemption: "3290"
     };
 
     BACKUP_TABLES.forEach(t => {
