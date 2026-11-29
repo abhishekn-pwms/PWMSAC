@@ -1,4 +1,4 @@
-/* AC v2.0 FAMILY */
+/* PWMS AC v2.0c MFREDEEM */
 
 /* ==========================================================================
    PWMS AC - SHARED STYLESHEET (v1 Redesign Pass)
@@ -1769,3 +1769,21 @@ label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-
     body.fs-page .fs-section { break-inside: avoid; }
     body.fs-page .fs-table { font-size: 8.5pt; }
 }
+
+
+/* ==================================
+   MUTUAL FUNDS: PART REDEMPTIONS
+================================== */
+
+.mf-redsum { font-size: 0.74rem; color: var(--text-muted); font-weight: 500; margin-top: 3px; }
+.mf-redwarn { font-size: 0.74rem; color: var(--warning); background: var(--warning-bg); border-radius: var(--radius-sm); padding: 4px 8px; margin: 4px 0; display: inline-block; }
+.mf-red-group { font-size: 0.8rem; font-weight: 700; margin: 12px 0 4px; }
+.mf-red-line { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+.mf-red-line:last-child { border-bottom: none; }
+.mf-red-main { flex: 1; min-width: 0; }
+.mf-red-main .vault-faint { margin-top: 2px; overflow-wrap: anywhere; }
+.mf-red-complete { margin-top: 6px; padding: 3px 10px; font-size: 0.74rem; }
+.mf-red-amt { text-align: right; white-space: nowrap; }
+.mf-red-amt-main { font-weight: 600; }
+.mf-red-amt-pend { color: var(--text-muted); }
+.mf-red-amt-sub { font-size: 0.7rem; color: var(--text-faint); }
