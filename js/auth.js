@@ -1,4 +1,4 @@
-// AC v2.0c MFREDEEM
+// AC v2.0c MENUSTRUCTNMFREDEEM
 
 async function authenticate(
     email,

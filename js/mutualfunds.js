@@ -1,4 +1,4 @@
-// AC v2.0c MFREDEEM
+// AC v2.0c MENUSTRUCTNMFREDEEM
 
 // Mutual funds: what you hold, what it was last worth, and a one-screen way
 // to record today's values.

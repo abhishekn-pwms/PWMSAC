@@ -1,4 +1,4 @@
-// AC v1.6 TODO NOTES
+// AC v2.0c MENUSTRUCTNMFREDEEM
 
 // ======================================================
 // Work Breakdown (Deep Dive Planner)
@@ -411,10 +411,11 @@ function renderTodoRows(todos) {
     const sorted =
         todos.slice().sort((a, b) => {
 
-            const dateA = a.due_date || "9999-12-31";
-            const dateB = b.due_date || "9999-12-31";
+            // newest due date first; ToDos with no due date stay at the end
+            const dateA = a.due_date || "0000-00-00";
+            const dateB = b.due_date || "0000-00-00";
 
-            return dateA.localeCompare(dateB);
+            return dateB.localeCompare(dateA);
         });
 
     const html =
