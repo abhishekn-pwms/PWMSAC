@@ -1,4 +1,4 @@
-<!-- AC v2.0 FAMILY -->
+<!-- AC v2.0c MENUSTRUCTNMFREDEEM -->
 
 <div class="sidebar-menu">
 
@@ -22,22 +22,31 @@
 
     <div
         class="menu-item"
-        data-page="todo"
-        onclick="navigateTo('todo')">
+        data-page="workmap"
+        onclick="navigateTo('workmap')">
 
-        ToDo
+        WorkMap
 
     </div>
 
     <div
         class="menu-item"
-        data-page="task-log"
-        onclick="navigateTo('task-log')">
+        data-page="attendance"
+        onclick="navigateTo('attendance')">
 
-        Task Log
+        Attendance
+
+    </div>    
+
+
+    <div
+    class="menu-item"
+    data-page="invest-dashboard"
+    onclick="navigateTo('invest-dashboard')">
+
+    Invest-Dashboard
 
     </div>
-
 
 
     <!-- NEW ANALYSIS/REVIEW PAGES -->
@@ -52,16 +61,27 @@
 
     <div
         id="analyseReviewMenu"
-        class="menu-group">
+        class="menu-group"
+        style="display:none">
+
 
         <div
             class="menu-item"
-            data-page="workmap"
-            onclick="navigateTo('workmap')">
+            data-page="todo"
+            onclick="navigateTo('todo')">
 
-            WorkMap
+            ToDo
 
-        </div>    
+        </div>
+
+        <div
+            class="menu-item"
+            data-page="task-log"
+            onclick="navigateTo('task-log')">
+
+            Task Log
+
+        </div>
 
         <div
             class="menu-item"
@@ -71,16 +91,8 @@
             Task-Log Analysis
 
         </div>
+
         
-        <div
-            class="menu-item"
-            data-page="workdigest"
-            onclick="navigateTo('workdigest')">
-
-            WorkDigest
-
-        </div>
-
         <div
             class="menu-item"
             data-page="updateprep"
@@ -90,19 +102,38 @@
 
         </div>
 
+        <div
+            class="menu-item"
+            data-page="portfolio"
+            onclick="navigateTo('portfolio')">
+
+            Portfolio
+
+        </div>
 
         <div
             class="menu-item"
-            data-page="attendance"
-            onclick="navigateTo('attendance')">
+            data-page="project"
+            onclick="navigateTo('project')">
 
-            Attendance
+            Project
+
+        </div>
+
+        <div
+            class="menu-item"
+            data-page="milestone"
+            onclick="navigateTo('milestone')">
+
+            Milestone
 
         </div>
 
     </div>
 
+    <!-- NEW ANALYSIS/REVIEW PAGES -->
 
+<!--
     <div
         class="menu-group-header"
         onclick="toggleMenuGroup('mastersMenu')">
@@ -144,7 +175,7 @@
         </div>
 
     </div>
-
+-->
 
     <div
         class="menu-group-header"
@@ -158,15 +189,6 @@
         id="InvestmentsMenu"
         class="menu-group"
         style="display:none;">
-
-         <div
-            class="menu-item submenu-item"
-            data-page="invest-dashboard"
-            onclick="navigateTo('invest-dashboard')">
-
-            Invest-Dashboard
-
-        </div>
 
         <div
             class="menu-item submenu-item"
@@ -247,6 +269,15 @@
             &nbsp;&rAarr;&nbsp;Work Breakdown
 
         </div>
+
+        <div
+            class="menu-item"
+            data-page="workdigest"
+            onclick="navigateTo('workdigest')">
+
+            &nbsp;&rAarr;&nbsp;WorkDigest
+
+        </div>        
 
         <div
             class="menu-item"
