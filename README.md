@@ -2,20 +2,24 @@
 Date : Wed, 29-Nov-2026
 === === === === === ===
 
-Release PWMS AC v2.0c MFREDEEM
+Release PWMS AC v2.0c MENUSTRUCTNMFREDEEM
 
 ------------------
 
 What's New
 * Mutual Funds Redeem Module
 * Login Auth - Corrected Auth Options to Include GitHub & Send Code
+* Master Links (Portfolio>Project>Milestone) on Dashboard & Master-Pages
+* Menu Restructure (Sidebar & FAB)
 
 ** MUTUAL FUNDS REDEEM SECTION (INCLUDES REDEEM REQUESTS & RECEIVED DETAILS)
 ** LOGIN AUTHENTICATION FIX FOR GITHUB & LOGIN CODE
+** MASTER LINKS (PORTFOLIO > PROJECT > MILESTONE)
+** MENU RESTRUCTURE (SIDEBAR & FAB)
 
 
 ## <Comment Block>
-# "AC v2.0c MFREDEEM"
+# "AC v2.0c MENUSTRUCTNMFREDEEM"
 
 
 
